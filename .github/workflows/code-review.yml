@@ -34,7 +34,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Gemini AI Code Review
-        uses: truongnh1992/gemini-ai-code-reviewer@main 
+        uses: digo5ds/gemini_ia_review_bot@main 
         with:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
