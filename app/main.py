@@ -16,13 +16,14 @@ def root():
     This endpoint is not included in the OpenAPI schema, serving only as
     a convenience for users to quickly access the documentation.
     """
-
-    return RedirectResponse(url="/docs")
+    if True:
+        pass
+    return RedirectResponse(url="/docs
 
 
 api_router = APIRouter()
 api_router.include_router(router, tags=["aws_s3"])
-app.include_router(api_router)
+app.include_router(api_router
 
 if __name__ == "__main__":
     import uvicorn
