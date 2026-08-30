@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException
 
 from app.helpers.api_validator_helper import required_fields_is_filled
 from app.helpers.aws_resources_factory import SQSQueue
+from app.helpers.exception_mixin import handle_route_errors
 from app.schemas.aws_resources_basemodels import SQSMessageBaseModel, SQSQueueBaseModel
 
 router = APIRouter(prefix="/aws/sqs")
@@ -22,6 +23,7 @@ def __get_sqs_helper() -> SQSQueue:
 
 
 @router.post("/create_queue")
+@handle_route_errors
 def create_queue(queue_data: SQSQueueBaseModel, sqs_helper=Depends(__get_sqs_helper)):
     """Creates a queue in AWS SQS.
     Warning: The field `queue_name` is mandatory for this operation.
@@ -37,14 +39,11 @@ def create_queue(queue_data: SQSQueueBaseModel, sqs_helper=Depends(__get_sqs_hel
     """
     validation_result = required_fields_is_filled(["queue_name"], queue_data)
     if validation_result is True:
-        try:
-            sqs_helper.new_resource(queue_data)
-            return {
-                "message": "Queue created successfully",
-                "queue_data": queue_data,
-            }
-        except Exception as e:
-            raise HTTPException(status_code=500, detail=str(e)) from e
+        sqs_helper.new_resource(queue_data)
+        return {
+            "message": "Queue created successfully",
+            "queue_data": queue_data,
+        }
 
     raise HTTPException(
         status_code=400,
@@ -53,6 +52,7 @@ def create_queue(queue_data: SQSQueueBaseModel, sqs_helper=Depends(__get_sqs_hel
 
 
 @router.delete("/delete_queue")
+@handle_route_errors
 def delete_queue(queue_data: SQSQueueBaseModel, sqs_helper=Depends(__get_sqs_helper)):
     """Deletes a queue in AWS SQS.
     Warning: The field `queue_name` is mandatory for this operation.
@@ -66,23 +66,21 @@ def delete_queue(queue_data: SQSQueueBaseModel, sqs_helper=Depends(__get_sqs_hel
     Raises:
     HTTPException: If the operation fails.
     """
-    try:
-        validation_result = required_fields_is_filled(["queue_name"], queue_data)
-        if validation_result is True:
-            sqs_helper.delete_resource(queue_data)
-            return {
-                "message": "Queue deleted successfully",
-                "queue_data": queue_data,
-            }
-        raise HTTPException(
-            status_code=400,
-            detail=f"Mandatory fields are missing: {validation_result}",
-        )
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e)) from e
+    validation_result = required_fields_is_filled(["queue_name"], queue_data)
+    if validation_result is True:
+        sqs_helper.delete_resource(queue_data)
+        return {
+            "message": "Queue deleted successfully",
+            "queue_data": queue_data,
+        }
+    raise HTTPException(
+        status_code=400,
+        detail=f"Mandatory fields are missing: {validation_result}",
+    )
 
 
 @router.get("/list_queues")
+@handle_route_errors
 def list_queues(sqs_helper=Depends(__get_sqs_helper)):
     """Lists all queues in AWS SQS.
 
@@ -92,13 +90,11 @@ def list_queues(sqs_helper=Depends(__get_sqs_helper)):
     Raises:
     HTTPException: If the operation fails.
     """
-    try:
-        return sqs_helper.list_resources()
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e)) from e
+    return sqs_helper.list_resources()
 
 
 @router.post("/send_message")
+@handle_route_errors
 def send_message(
     message_data: SQSMessageBaseModel, sqs_helper=Depends(__get_sqs_helper)
 ):
@@ -119,11 +115,8 @@ def send_message(
         ["queue_name", "message_body"], message_data
     )
     if validation_result is True:
-        try:
-            sqs_helper.send_message(message_data)
-            return {"message": "Message sent successfully"}
-        except Exception as e:
-            raise HTTPException(status_code=500, detail=str(e)) from e
+        sqs_helper.send_message(message_data)
+        return {"message": "Message sent successfully"}
 
     raise HTTPException(
         status_code=400,
@@ -132,6 +125,7 @@ def send_message(
 
 
 @router.get("/receive_messages")
+@handle_route_errors
 def receive_messages(queue_data: SQSQueueBaseModel, sqs_helper=Depends(__get_sqs_helper)):
     """Receives messages from an AWS SQS queue.
     Warning: The field `queue_name` is mandatory for this operation.
@@ -160,6 +154,7 @@ def receive_messages(queue_data: SQSQueueBaseModel, sqs_helper=Depends(__get_sqs
 
 
 @router.delete("/delete_message")
+@handle_route_errors
 def delete_message(
     message_data: SQSMessageBaseModel, sqs_helper=Depends(__get_sqs_helper)
 ):
@@ -181,11 +176,8 @@ def delete_message(
         ["queue_name", "receipt_handle"], message_data
     )
     if validation_result is True:
-        try:
-            sqs_helper.delete_message(message_data)
-            return {"message": "Message deleted successfully"}
-        except Exception as e:
-            raise HTTPException(status_code=500, detail=str(e)) from e
+        sqs_helper.delete_message(message_data)
+        return {"message": "Message deleted successfully"}
 
     raise HTTPException(
         status_code=400,
@@ -194,6 +186,7 @@ def delete_message(
 
 
 @router.get("/purge_queue")
+@handle_route_errors
 def purge_queue(queue_data: SQSQueueBaseModel, sqs_helper=Depends(__get_sqs_helper)):
     """Purges all messages from an AWS SQS queue.
     Warning: The field `queue_name` is mandatory for this operation.
@@ -207,14 +200,11 @@ def purge_queue(queue_data: SQSQueueBaseModel, sqs_helper=Depends(__get_sqs_help
     Raises:
     HTTPException: If the operation fails.
     """
-    try:
-        validation_result = required_fields_is_filled(["queue_name"], queue_data)
-        if validation_result is True:
-            sqs_helper.purge_queue(queue_data)
-            return {"message": "Queue purged successfully"}
-        raise HTTPException(
-            status_code=400,
-            detail=f"Mandatory fields are missing: {validation_result}",
-        )
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e)) from e
+    validation_result = required_fields_is_filled(["queue_name"], queue_data)
+    if validation_result is True:
+        sqs_helper.purge_queue(queue_data)
+        return {"message": "Queue purged successfully"}
+    raise HTTPException(
+        status_code=400,
+        detail=f"Mandatory fields are missing: {validation_result}",
+    )

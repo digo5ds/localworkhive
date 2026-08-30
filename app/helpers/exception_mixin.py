@@ -10,6 +10,7 @@ from botocore.exceptions import (
     NoCredentialsError,
     PartialCredentialsError,
 )
+from fastapi import HTTPException
 
 
 class BotoExceptionHandlingMixin:
@@ -88,5 +89,29 @@ def boto_exceptions_handdler(method):
     @wraps(method)
     def wrapper(self, *args, **kwargs):
         return self.safe_execute(lambda: method(self, *args, **kwargs))
+
+    return wrapper
+
+
+def handle_route_errors(route):
+    """Decorator for FastAPI route handlers that centralizes error handling.
+
+    Any HTTPException raised intentionally by the route (e.g. for a 400
+    validation error) is left untouched. Any other exception is converted
+    into a 500 HTTPException, removing the need for a repeated try/except
+    block in every route handler.
+
+    :param route: The route handler function to wrap.
+    :return: The wrapped route handler.
+    """
+
+    @wraps(route)
+    def wrapper(*args, **kwargs):
+        try:
+            return route(*args, **kwargs)
+        except HTTPException:
+            raise
+        except Exception as e:
+            raise HTTPException(status_code=500, detail=str(e)) from e
 
     return wrapper

@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException
 
 from app.helpers.api_validator_helper import required_fields_is_filled
 from app.helpers.aws_resources_factory import DynamoDBTable
+from app.helpers.exception_mixin import handle_route_errors
 from app.schemas.aws_resources_basemodels import DynamoDBTableBaseModel
 
 router = APIRouter(prefix="/aws/dynamodb")
@@ -22,6 +23,7 @@ def __get_dynamodb_helper() -> DynamoDBTable:
 
 
 @router.post("/create_table")
+@handle_route_errors
 def create_table(
     table_data: DynamoDBTableBaseModel,
     dynamodb_helper=Depends(__get_dynamodb_helper),
@@ -43,14 +45,11 @@ def create_table(
         ["table_name", "partition_key"], table_data
     )
     if validation_result is True:
-        try:
-            dynamodb_helper.new_resource(table_data)
-            return {
-                "message": "Table created successfully",
-                "table_data": table_data,
-            }
-        except Exception as e:
-            raise HTTPException(status_code=500, detail=str(e)) from e
+        dynamodb_helper.new_resource(table_data)
+        return {
+            "message": "Table created successfully",
+            "table_data": table_data,
+        }
 
     raise HTTPException(
         status_code=400,
@@ -59,6 +58,7 @@ def create_table(
 
 
 @router.delete("/delete_table")
+@handle_route_errors
 def delete_table(
     table_data: DynamoDBTableBaseModel,
     dynamodb_helper=Depends(__get_dynamodb_helper),
@@ -75,23 +75,21 @@ def delete_table(
     Raises:
     HTTPException: If the operation fails.
     """
-    try:
-        validation_result = required_fields_is_filled(["table_name"], table_data)
-        if validation_result is True:
-            dynamodb_helper.delete_resource(table_data)
-            return {
-                "message": "Table deleted successfully",
-                "table_data": table_data,
-            }
-        raise HTTPException(
-            status_code=400,
-            detail=f"Mandatory fields are missing: {validation_result}",
-        )
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e)) from e
+    validation_result = required_fields_is_filled(["table_name"], table_data)
+    if validation_result is True:
+        dynamodb_helper.delete_resource(table_data)
+        return {
+            "message": "Table deleted successfully",
+            "table_data": table_data,
+        }
+    raise HTTPException(
+        status_code=400,
+        detail=f"Mandatory fields are missing: {validation_result}",
+    )
 
 
 @router.get("/get_table")
+@handle_route_errors
 def get_table(
     table_data: DynamoDBTableBaseModel,
     dynamodb_helper=Depends(__get_dynamodb_helper),
@@ -108,19 +106,17 @@ def get_table(
     Raises:
     HTTPException: If the operation fails.
     """
-    try:
-        validation_result = required_fields_is_filled(["table_name"], table_data)
-        if validation_result is True:
-            return dynamodb_helper.get_resource(table_data)
-        raise HTTPException(
-            status_code=400,
-            detail=f"Mandatory fields are missing: {validation_result}",
-        )
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e)) from e
+    validation_result = required_fields_is_filled(["table_name"], table_data)
+    if validation_result is True:
+        return dynamodb_helper.get_resource(table_data)
+    raise HTTPException(
+        status_code=400,
+        detail=f"Mandatory fields are missing: {validation_result}",
+    )
 
 
 @router.get("/list_tables")
+@handle_route_errors
 def list_tables(dynamodb_helper=Depends(__get_dynamodb_helper)):
     """Lists all tables in AWS DynamoDB.
 
@@ -130,7 +126,4 @@ def list_tables(dynamodb_helper=Depends(__get_dynamodb_helper)):
     Raises:
     HTTPException: If the operation fails.
     """
-    try:
-        return dynamodb_helper.list_resources()
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e)) from e
+    return dynamodb_helper.list_resources()

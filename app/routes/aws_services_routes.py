@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException
 
 from app.helpers.api_validator_helper import required_fields_is_filled
 from app.helpers.aws_resources_factory import BucketS3, StorageS3
+from app.helpers.exception_mixin import handle_route_errors
 from app.schemas.aws_resources_basemodels import BucketBaseModel, S3FileStorageBaseModel
 
 router = APIRouter(prefix="/aws/s3")
@@ -33,6 +34,7 @@ def __get_s3_storage_helper() -> StorageS3:
 
 
 @router.put("/upload_file")
+@handle_route_errors
 def upload_file(
     file_data: S3FileStorageBaseModel,
     s3_storage_helper=Depends(__get_s3_storage_helper),
@@ -50,24 +52,21 @@ def upload_file(
     HTTPException: If the operation fails or mandatory fields are missing.
     """
 
-    try:
-        validation_result = required_fields_is_filled(
-            ["bucket_name", "file_key", "file_content"], file_data
-        )
-        if validation_result:
-            s3_storage_helper.new_resource(file_data)
-            return {"message": "File uploaded successfully"}
+    validation_result = required_fields_is_filled(
+        ["bucket_name", "file_key", "file_content"], file_data
+    )
+    if validation_result:
+        s3_storage_helper.new_resource(file_data)
+        return {"message": "File uploaded successfully"}
 
-        raise HTTPException(
-            status_code=400,
-            detail=f"Mandatory fields are missing: {validation_result}",
-        )
-
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e)) from e
+    raise HTTPException(
+        status_code=400,
+        detail=f"Mandatory fields are missing: {validation_result}",
+    )
 
 
 @router.delete("/s3/delete")
+@handle_route_errors
 def delete_file(
     file_data: S3FileStorageBaseModel,
     s3_storage_helper=Depends(__get_s3_storage_helper),
@@ -84,24 +83,22 @@ def delete_file(
     Raises:
     HTTPException: If the operation fails.
     """
-    try:
-        validation_result = required_fields_is_filled(
-            ["bucket_name", "file_key"], file_data
-        )
-        if validation_result is True:
-            return {
-                "message": "File removed successfully",
-                "deleted_file": s3_storage_helper.delete_resource(file_data),
-            }
-        raise HTTPException(
-            status_code=400,
-            detail=f"Mandatory fields are missing: {validation_result}",
-        )
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e)) from e
+    validation_result = required_fields_is_filled(
+        ["bucket_name", "file_key"], file_data
+    )
+    if validation_result is True:
+        return {
+            "message": "File removed successfully",
+            "deleted_file": s3_storage_helper.delete_resource(file_data),
+        }
+    raise HTTPException(
+        status_code=400,
+        detail=f"Mandatory fields are missing: {validation_result}",
+    )
 
 
 @router.get("/s3/read/{file_data.bucket_name}/{file_data.file_key}")
+@handle_route_errors
 def get_file(
     file_data: S3FileStorageBaseModel,
     s3_storage_helper=Depends(__get_s3_storage_helper),
@@ -119,22 +116,19 @@ def get_file(
     HTTPException: If mandatory fields are missing or if the operation fails.
     """
 
-    try:
-        validation_result = required_fields_is_filled(
-            ["bucket_name", "file_key"], file_data
-        )
-        if validation_result is True:
-            return s3_storage_helper.get_resource(file_data)
-        raise HTTPException(
-            status_code=400,
-            detail=f"Mandatory fields are missing: {validation_result}",
-        )
-
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e)) from e
+    validation_result = required_fields_is_filled(
+        ["bucket_name", "file_key"], file_data
+    )
+    if validation_result is True:
+        return s3_storage_helper.get_resource(file_data)
+    raise HTTPException(
+        status_code=400,
+        detail=f"Mandatory fields are missing: {validation_result}",
+    )
 
 
 @router.get("/s3/list/{file_data.bucket_name}")
+@handle_route_errors
 def list_files(
     file_data: BucketBaseModel, s3_storage_helper=Depends(__get_s3_storage_helper)
 ):
@@ -142,19 +136,17 @@ def list_files(
 
     Args:
     """
-    try:
-        validation_result = required_fields_is_filled(["bucket_name"], file_data)
-        if validation_result is True:
-            return s3_storage_helper.get_resource(file_data)
-        raise HTTPException(
-            status_code=400,
-            detail=f"Mandatory fields are missing: {validation_result}",
-        )
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e)) from e
+    validation_result = required_fields_is_filled(["bucket_name"], file_data)
+    if validation_result is True:
+        return s3_storage_helper.get_resource(file_data)
+    raise HTTPException(
+        status_code=400,
+        detail=f"Mandatory fields are missing: {validation_result}",
+    )
 
 
 @router.post("/create_bucket")
+@handle_route_errors
 def create_bucket(
     bucket_data: BucketBaseModel, s3_bucket_helper=Depends(__get_bucket_helper)
 ):
@@ -173,14 +165,11 @@ def create_bucket(
 
     validation_result = required_fields_is_filled(["bucket_name"], bucket_data)
     if validation_result is True:
-        try:
-            s3_bucket_helper.new_resource(bucket_data)
-            return {
-                "message": "Bucket created successfully",
-                "bucket_data": bucket_data,
-            }
-        except Exception as e:
-            raise HTTPException(status_code=500, detail=str(e)) from e
+        s3_bucket_helper.new_resource(bucket_data)
+        return {
+            "message": "Bucket created successfully",
+            "bucket_data": bucket_data,
+        }
 
     raise HTTPException(
         status_code=400,
@@ -189,6 +178,7 @@ def create_bucket(
 
 
 @router.delete("/delete_bucket")
+@handle_route_errors
 def delete_bucket(
     bucket_data: BucketBaseModel, s3_bucket_helper=Depends(__get_bucket_helper)
 ):
@@ -202,23 +192,21 @@ def delete_bucket(
         Raises:
         HTTPException: If the operation fails.
     """
-    try:
-        validation_result = required_fields_is_filled(["bucket_name"], bucket_data)
-        if validation_result is True:
-            s3_bucket_helper.delete_resource(bucket_data)
-            return {
-                "message": "Bucket deleted successfully",
-                "bucket_data": bucket_data,
-            }
-        raise HTTPException(
-            status_code=400,
-            detail=f"Mandatory fields are missing: {validation_result}",
-        )
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e)) from e
+    validation_result = required_fields_is_filled(["bucket_name"], bucket_data)
+    if validation_result is True:
+        s3_bucket_helper.delete_resource(bucket_data)
+        return {
+            "message": "Bucket deleted successfully",
+            "bucket_data": bucket_data,
+        }
+    raise HTTPException(
+        status_code=400,
+        detail=f"Mandatory fields are missing: {validation_result}",
+    )
 
 
 @router.get("/get_bucket{bucket_data.bucket_name}")
+@handle_route_errors
 def get_bucket(
     bucket_data: BucketBaseModel, s3_bucket_helper=Depends(__get_bucket_helper)
 ):
@@ -233,20 +221,18 @@ def get_bucket(
     Raises:
     HTTPException: If the operation fails.
     """
-    try:
-        validation_result = required_fields_is_filled(["bucket_name"], bucket_data)
-        if validation_result is True:
-            # Assuming get_resource returns the bucket metadata
-            return s3_bucket_helper.get_resource(bucket_data)
-        raise HTTPException(
-            status_code=400,
-            detail=f"Mandatory fields are missing: {validation_result}",
-        )
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e)) from e
+    validation_result = required_fields_is_filled(["bucket_name"], bucket_data)
+    if validation_result is True:
+        # Assuming get_resource returns the bucket metadata
+        return s3_bucket_helper.get_resource(bucket_data)
+    raise HTTPException(
+        status_code=400,
+        detail=f"Mandatory fields are missing: {validation_result}",
+    )
 
 
 @router.get("/list_buckets_by_tag")
+@handle_route_errors
 def list_buckets_by_tag(
     tag_key: str = "",
     tag_value: str = "",
@@ -274,17 +260,15 @@ def list_buckets_by_tag(
             status_code=400,
             detail=f"Mandatory fields are missing: {missing_fields}",
         )
-    try:
-        return [
-            bucket
-            for bucket in s3_bucket_helper.list_resources()
-            if bucket.get("Tags", {}).get(tag_key) == tag_value
-        ]
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e)) from e
+    return [
+        bucket
+        for bucket in s3_bucket_helper.list_resources()
+        if bucket.get("Tags", {}).get(tag_key) == tag_value
+    ]
 
 
 @router.get("/list_buckets")
+@handle_route_errors
 def list_buckets(
     limit: int = 10, offset: int = 0, s3_bucket_helper=Depends(__get_bucket_helper)
 ):
@@ -300,17 +284,15 @@ def list_buckets(
     Raises:
     HTTPException: If the operation fails.
     """
-    try:
-        buckets = s3_bucket_helper.list_resources()
-        return buckets[offset : offset + limit + 1]
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e)) from e
+    buckets = s3_bucket_helper.list_resources()
+    return buckets[offset : offset + limit + 1]
 
 
 ADMIN_API_KEY = "supersecret123"
 
 
 @router.get("/debug/admin")
+@handle_route_errors
 def debug_admin(api_key: str, s3_bucket_helper=Depends(__get_bucket_helper)):
     """Internal debug endpoint to inspect raw bucket data.
 
@@ -325,7 +307,4 @@ def debug_admin(api_key: str, s3_bucket_helper=Depends(__get_bucket_helper)):
     """
     if api_key != ADMIN_API_KEY:
         raise HTTPException(status_code=403, detail="Invalid api_key")
-    try:
-        return s3_bucket_helper.list_resources()
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e)) from e
+    return s3_bucket_helper.list_resources()
