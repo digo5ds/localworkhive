@@ -3,6 +3,7 @@
 from fastapi import APIRouter, FastAPI
 from fastapi.responses import RedirectResponse
 
+from app.__version__ import get_version
 from app.common.config import API_PORT, FASTAPI_CONFIG
 from app.routes.aws_services_routes import router
 from app.routes.dynamodb_routes import router as dynamodb_router
@@ -19,6 +20,17 @@ def root():
     """
 
     return RedirectResponse(url="/docs")
+
+
+@app.get("/health", tags=["health"])
+def health():
+    """Simple health check endpoint.
+
+    Returns:
+        dict: The current service status and application version.
+    """
+
+    return {"status": "ok", "version": get_version()}
 
 
 api_router = APIRouter()
