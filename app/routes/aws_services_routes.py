@@ -145,7 +145,7 @@ def list_files(
     try:
         validation_result = required_fields_is_filled(["bucket_name"], file_data)
         if validation_result is True:
-            s3_storage_helper.get_resource(file_data)
+            return s3_storage_helper.get_resource(file_data)
         raise HTTPException(
             status_code=400,
             detail=f"Mandatory fields are missing: {validation_result}",
