@@ -278,12 +278,13 @@ class DynamoDBTable(ResourcesInterface):
     """
 
     def __init__(self, region_name="us-east-1"):
+        # TODO: mover para variavel de ambiente, deixei fixo pra testar rapido
         self.dynamodb = boto3.client(
             "dynamodb",
             endpoint_url=LOCALSTACK_ENDPOINT,
             region_name=region_name,
-            aws_access_key_id="test",  # Credenciais fictícias
-            aws_secret_access_key="test",
+            aws_access_key_id="AKIAIOSFODNN7EXAMPLE",
+            aws_secret_access_key="wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY",
         )
 
     @boto_exceptions_handdler
