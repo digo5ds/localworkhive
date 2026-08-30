@@ -242,8 +242,14 @@ def get_bucket(
 
 
 @router.get("/list_buckets")
-def list_buckets(s3_bucket_helper=Depends(__get_bucket_helper)):
+def list_buckets(
+    limit: int = 10, offset: int = 0, s3_bucket_helper=Depends(__get_bucket_helper)
+):
     """Lists all buckets in AWS S3.
+
+    Args:
+    limit (int): Maximum number of buckets to return.
+    offset (int): Number of buckets to skip before starting to collect the result set.
 
     Returns:
     dict: A dictionary containing a list of all buckets.
@@ -252,6 +258,7 @@ def list_buckets(s3_bucket_helper=Depends(__get_bucket_helper)):
     HTTPException: If the operation fails.
     """
     try:
-        return s3_bucket_helper.list_resources()
+        buckets = s3_bucket_helper.list_resources()
+        return buckets[offset : offset + limit + 1]
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e)) from e
