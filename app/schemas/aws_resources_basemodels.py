@@ -40,3 +40,26 @@ class S3FileStorageBaseModel(BasemodelMixin):
         default_factory=dict,
         description="Additional tags associated with the file.",
     )
+
+
+class DynamoDBTableBaseModel(BasemodelMixin):
+    """Base model for AWS DynamoDB table resources."""
+
+    table_name: str = Field(..., description="The name of the DynamoDB table.")
+    partition_key: str = Field(
+        ..., description="The name of the table's partition key attribute."
+    )
+    partition_key_type: str = Field(
+        default="S",
+        description="The DynamoDB attribute type for the partition key (S, N or B).",
+    )
+    tags: Dict[str, str] = Field(
+        default_factory=dict, description="Tags associated with the DynamoDB table."
+    )
+
+
+class DynamoDBItemBaseModel(BasemodelMixin):
+    """Base model for items stored in a DynamoDB table."""
+
+    table_name: str = Field(..., description="The name of the DynamoDB table.")
+    item: Dict = Field(..., description="The item attributes, keyed by attribute name.")
