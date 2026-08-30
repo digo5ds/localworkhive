@@ -24,7 +24,11 @@ FASTAPI_CONFIG = {
         {
             "name": "aws_s3",
             "description": "Operations related to AWS S3 buckets",
-        }
+        },
+        {
+            "name": "aws_dynamodb",
+            "description": "Operations related to AWS DynamoDB tables",
+        },
     ],
 }
 
