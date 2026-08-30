@@ -7,7 +7,12 @@ import boto3
 from app.common.constants import LOCALSTACK_ENDPOINT
 from app.helpers.exception_mixin import boto_exceptions_handdler
 from app.interfaces.aws_resources_interface import ResourcesInterface
-from app.schemas.aws_resources_basemodels import BucketBaseModel, S3FileStorageBaseModel
+from app.schemas.aws_resources_basemodels import (
+    BucketBaseModel,
+    DynamoDBItemBaseModel,
+    DynamoDBTableBaseModel,
+    S3FileStorageBaseModel,
+)
 
 
 class BucketS3(ResourcesInterface):
@@ -260,3 +265,129 @@ class StorageS3(ResourcesInterface):
             Bucket=resource_model.bucket_name, Key=S3FileStorageBaseModel.file_key
         )
         return response["Body"].read().decode("utf-8")
+
+
+class DynamoDBTable(ResourcesInterface):
+    """DynamoDBTable provides an interface for managing AWS DynamoDB tables
+    using boto3, supporting operations such as creation, retrieval, deletion,
+    and listing of tables.
+
+    Attributes:
+        dynamodb (boto3.client): The boto3 DynamoDB client configured for the
+            specified region and endpoint.
+    """
+
+    def __init__(self, region_name="us-east-1"):
+        self.dynamodb = boto3.client(
+            "dynamodb",
+            endpoint_url=LOCALSTACK_ENDPOINT,
+            region_name=region_name,
+            aws_access_key_id="test",  # Credenciais fictícias
+            aws_secret_access_key="test",
+        )
+
+    @boto_exceptions_handdler
+    def new_resource(self, resource_model: DynamoDBTableBaseModel):
+        """Creates a new DynamoDB table based on the provided table model.
+
+        Parameters:
+        resource_model (DynamoDBTableBaseModel):
+            The model containing the table's details such as name, partition
+            key and tags.
+
+        Raises:
+        ValueError: If the table already exists.
+
+        Exceptions:
+        botocore.exceptions.ClientError: If the operation fails due to AWS service issues.
+        """
+        if resource_model.table_name in [
+            table["TableName"] for table in self.list_resources()
+        ]:
+            raise ValueError(f"Table {resource_model.table_name} already exists.")
+
+        self.dynamodb.create_table(
+            TableName=resource_model.table_name,
+            KeySchema=[{"AttributeName": resource_model.partition_key, "KeyType": "HASH"}],
+            AttributeDefinitions=[
+                {
+                    "AttributeName": resource_model.partition_key,
+                    "AttributeType": resource_model.partition_key_type,
+                }
+            ],
+            BillingMode="PAY_PER_REQUEST",
+        )
+        if resource_model.tags:
+            self.dynamodb.tag_resource(
+                ResourceArn=self.get_resource(resource_model)["Table"]["TableArn"],
+                Tags=[
+                    {"Key": key, "Value": value}
+                    for key, value in resource_model.tags.items()
+                ],
+            )
+
+    @boto_exceptions_handdler
+    def delete_resource(self, resource_model: DynamoDBTableBaseModel):
+        """Deletes a DynamoDB table.
+
+        Parameters:
+        resource_model (DynamoDBTableBaseModel):
+          The model containing the name of the table to be deleted.
+
+        Returns:
+        bool: True if the table was deleted.
+
+        Raises:
+        ValueError: If the table does not exist.
+        botocore.exceptions.ClientError: If the operation fails.
+        """
+        if resource_model.table_name not in [
+            table["TableName"] for table in self.list_resources()
+        ]:
+            raise ValueError(f"Table {resource_model.table_name} does not exist.")
+        self.dynamodb.delete_table(TableName=resource_model.table_name)
+        return True
+
+    @boto_exceptions_handdler
+    def list_resources(self, resource_model=None) -> list:
+        """Lists the DynamoDB tables in the account.
+
+        Returns:
+        list: A list of dictionaries containing the name of each table.
+
+        Raises:
+        botocore.exceptions.ClientError: If the operation fails.
+        """
+        return [{"TableName": name} for name in self.dynamodb.list_tables()["TableNames"]]
+
+    @boto_exceptions_handdler
+    def get_resource(self, resource_model: DynamoDBTableBaseModel):
+        """Gets the specified DynamoDB table.
+
+        Parameters:
+        resource_model (DynamoDBTableBaseModel): The table to be retrieved.
+
+        Returns:
+        dict: The metadata of the specified table.
+
+        Raises:
+        botocore.exceptions.ClientError: If the operation fails.
+        """
+        return self.dynamodb.describe_table(TableName=resource_model.table_name)
+
+    @boto_exceptions_handdler
+    def put_item(self, resource_model: DynamoDBItemBaseModel):
+        """Writes a single item to the specified DynamoDB table.
+
+        Parameters:
+        resource_model (DynamoDBItemBaseModel): The table name and item to store.
+
+        Returns:
+        dict: The raw boto3 response for the put_item call.
+
+        Raises:
+        botocore.exceptions.ClientError: If the operation fails.
+        """
+        return self.dynamodb.put_item(
+            TableName=resource_model.table_name, Item=resource_model.item
+        )
