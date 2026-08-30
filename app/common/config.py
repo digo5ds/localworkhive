@@ -30,6 +30,10 @@ FASTAPI_CONFIG = {
             "name": "aws_dynamodb",
             "description": "Operations related to AWS DynamoDB tables",
         },
+        {
+            "name": "aws_sqs",
+            "description": "Operations related to AWS SQS queues",
+        },
     ],
 }
 

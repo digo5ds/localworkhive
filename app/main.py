@@ -8,6 +8,7 @@ from app.__version__ import get_version
 from app.common.config import API_PORT, FASTAPI_CONFIG
 from app.routes.aws_services_routes import router
 from app.routes.dynamodb_routes import router as dynamodb_router
+from app.routes.sqs_routes import router as sqs_router
 
 app = FastAPI(**FASTAPI_CONFIG)
 
@@ -46,6 +47,7 @@ def health():
 api_router = APIRouter()
 api_router.include_router(router, tags=["aws_s3"])
 api_router.include_router(dynamodb_router, tags=["aws_dynamodb"])
+api_router.include_router(sqs_router, tags=["aws_sqs"])
 app.include_router(api_router)
 
 if __name__ == "__main__":
