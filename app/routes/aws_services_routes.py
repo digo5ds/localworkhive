@@ -246,6 +246,44 @@ def get_bucket(
         raise HTTPException(status_code=500, detail=str(e)) from e
 
 
+@router.get("/list_buckets_by_tag")
+def list_buckets_by_tag(
+    tag_key: str = "",
+    tag_value: str = "",
+    s3_bucket_helper=Depends(__get_bucket_helper),
+):
+    """Lists buckets that have a specific tag key/value pair.
+
+    Args:
+    tag_key (str): The tag key to filter by.
+    tag_value (str): The tag value to filter by.
+
+    Returns:
+    list: The buckets matching the given tag.
+
+    Raises:
+    HTTPException: If mandatory fields are missing or the operation fails.
+    """
+    missing_fields = []
+    if not tag_key:
+        missing_fields.append("tag_key")
+    if not tag_value:
+        missing_fields.append("tag_value")
+    if missing_fields:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Mandatory fields are missing: {missing_fields}",
+        )
+    try:
+        return [
+            bucket
+            for bucket in s3_bucket_helper.list_resources()
+            if bucket.get("Tags", {}).get(tag_key) == tag_value
+        ]
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e)) from e
+
+
 @router.get("/list_buckets")
 def list_buckets(
     limit: int = 10, offset: int = 0, s3_bucket_helper=Depends(__get_bucket_helper)
