@@ -139,6 +139,26 @@ class BucketS3(ResourcesInterface):
         """
         return self.s3.list_buckets()["Buckets"]
 
+    @boto_exceptions_handdler
+    def add_bucket_tags(self, resource_model: BucketBaseModel, tags: dict = {}):
+        """Merges the given tags into the bucket's existing tag set.
+
+        Parameters:
+        resource_model (BucketBaseModel): The bucket to tag.
+        tags (dict): Extra tags to merge into resource_model.tags before saving.
+
+        Raises:
+        botocore.exceptions.ClientError: If the operation fails.
+        """
+        tags.update(resource_model.tags)
+        self.s3.put_bucket_tagging(
+            Bucket=resource_model.bucket_name,
+            Tagging={
+                "TagSet": [{"Key": key, "Value": value} for key, value in tags.items()]
+            },
+        )
+        return tags
+
 
 class StorageS3(ResourcesInterface):
     """StorageS3 provides an interface for interacting with AWS S3 storage
