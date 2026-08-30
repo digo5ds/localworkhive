@@ -63,3 +63,25 @@ class DynamoDBItemBaseModel(BasemodelMixin):
 
     table_name: str = Field(..., description="The name of the DynamoDB table.")
     item: Dict = Field(..., description="The item attributes, keyed by attribute name.")
+
+
+class SQSQueueBaseModel(BasemodelMixin):
+    """Base model for AWS SQS queue resources."""
+
+    queue_name: str = Field(..., description="The name of the SQS queue.")
+    tags: Dict[str, str] = Field(
+        default_factory=dict, description="Tags associated with the SQS queue."
+    )
+
+
+class SQSMessageBaseModel(BasemodelMixin):
+    """Base model for messages sent to/received from an SQS queue."""
+
+    queue_name: str = Field(..., description="The name of the SQS queue.")
+    message_body: Optional[str] = Field(
+        default=None, description="The body of the message to send."
+    )
+    receipt_handle: Optional[str] = Field(
+        default=None,
+        description="The receipt handle of a received message, required to delete it.",
+    )

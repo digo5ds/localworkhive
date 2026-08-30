@@ -12,6 +12,8 @@ from app.schemas.aws_resources_basemodels import (
     DynamoDBItemBaseModel,
     DynamoDBTableBaseModel,
     S3FileStorageBaseModel,
+    SQSMessageBaseModel,
+    SQSQueueBaseModel,
 )
 
 
@@ -411,4 +413,158 @@ class DynamoDBTable(ResourcesInterface):
         """
         return self.dynamodb.put_item(
             TableName=resource_model.table_name, Item=resource_model.item
+        )
+
+
+class SQSQueue(ResourcesInterface):
+    """SQSQueue provides an interface for managing AWS SQS queues using
+    boto3, supporting operations such as creation, deletion, listing of
+    queues, and sending/receiving/deleting messages.
+
+    Attributes:
+        sqs (boto3.client): The boto3 SQS client configured for the specified
+            region and endpoint.
+    """
+
+    def __init__(self, region_name="us-east-1"):
+        self.sqs = boto3.client(
+            "sqs",
+            endpoint_url=LOCALSTACK_ENDPOINT,
+            region_name=region_name,
+            aws_access_key_id="test",  # Credenciais fictícias
+            aws_secret_access_key="test",
+        )
+
+    def __get_queue_url(self, queue_name: str) -> str:
+        """Resolves the URL for the given queue name."""
+        return self.sqs.get_queue_url(QueueName=queue_name)["QueueUrl"]
+
+    @boto_exceptions_handdler
+    def new_resource(self, resource_model: SQSQueueBaseModel):
+        """Creates a new SQS queue based on the provided queue model.
+
+        Parameters:
+        resource_model (SQSQueueBaseModel): The model containing the queue's
+            name and tags.
+
+        Raises:
+        ValueError: If the queue already exists.
+
+        Exceptions:
+        botocore.exceptions.ClientError: If the operation fails due to AWS service issues.
+        """
+        if resource_model.queue_name in [
+            queue["QueueName"] for queue in self.list_resources()
+        ]:
+            raise ValueError(f"Queue {resource_model.queue_name} already exists.")
+
+        self.sqs.create_queue(
+            QueueName=resource_model.queue_name, tags=resource_model.tags
+        )
+
+    @boto_exceptions_handdler
+    def delete_resource(self, resource_model: SQSQueueBaseModel):
+        """Deletes an SQS queue.
+
+        Parameters:
+        resource_model (SQSQueueBaseModel): The queue to be deleted.
+
+        Returns:
+        bool: True if the queue was deleted.
+
+        Raises:
+        ValueError: If the queue does not exist.
+        botocore.exceptions.ClientError: If the operation fails.
+        """
+        if resource_model.queue_name not in [
+            queue["QueueName"] for queue in self.list_resources()
+        ]:
+            raise ValueError(f"Queue {resource_model.queue_name} does not exist.")
+        self.sqs.delete_queue(QueueUrl=self.__get_queue_url(resource_model.queue_name))
+        return True
+
+    @boto_exceptions_handdler
+    def list_resources(self, resource_model=None) -> list:
+        """Lists the SQS queues in the account.
+
+        Returns:
+        list: A list of dictionaries containing the name of each queue.
+
+        Raises:
+        botocore.exceptions.ClientError: If the operation fails.
+        """
+        urls = self.sqs.list_queues().get("QueueUrls", [])
+        return [{"QueueName": url.rsplit("/", maxsplit=1)[-1]} for url in urls]
+
+    @boto_exceptions_handdler
+    def get_resource(self, resource_model: SQSQueueBaseModel):
+        """Gets the attributes of the specified SQS queue.
+
+        Parameters:
+        resource_model (SQSQueueBaseModel): The queue to be retrieved.
+
+        Returns:
+        dict: The attributes of the specified queue.
+
+        Raises:
+        botocore.exceptions.ClientError: If the operation fails.
+        """
+        queue_url = self.__get_queue_url(resource_model.queue_name)
+        return self.sqs.get_queue_attributes(QueueUrl=queue_url, AttributeNames=["All"])
+
+    @boto_exceptions_handdler
+    def send_message(self, resource_model: SQSMessageBaseModel):
+        """Sends a message to the specified SQS queue.
+
+        Parameters:
+        resource_model (SQSMessageBaseModel): The queue name and message body.
+
+        Returns:
+        dict: The raw boto3 response for the send_message call.
+
+        Raises:
+        botocore.exceptions.ClientError: If the operation fails.
+        """
+        queue_url = self.__get_queue_url(resource_model.queue_name)
+        return self.sqs.send_message(
+            QueueUrl=queue_url, MessageBody=resource_model.message_body
+        )
+
+    @boto_exceptions_handdler
+    def receive_messages(self, resource_model: SQSQueueBaseModel, max_messages: int = 10):
+        """Receives up to `max_messages` messages from the specified queue.
+
+        Parameters:
+        resource_model (SQSQueueBaseModel): The queue to receive messages from.
+        max_messages (int): The maximum number of messages to receive.
+
+        Returns:
+        list: The messages received from the queue.
+
+        Raises:
+        botocore.exceptions.ClientError: If the operation fails.
+        """
+        queue_url = self.__get_queue_url(resource_model.queue_name)
+        response = self.sqs.receive_message(
+            QueueUrl=queue_url, MaxNumberOfMessages=max_messages
+        )
+        return response.get("Messages", [])
+
+    @boto_exceptions_handdler
+    def delete_message(self, resource_model: SQSMessageBaseModel):
+        """Deletes a message from the specified queue using its receipt
+        handle.
+
+        Parameters:
+        resource_model (SQSMessageBaseModel): The queue name and receipt handle.
+
+        Returns:
+        dict: The raw boto3 response for the delete_message call.
+
+        Raises:
+        botocore.exceptions.ClientError: If the operation fails.
+        """
+        queue_url = self.__get_queue_url(resource_model.queue_name)
+        return self.sqs.delete_message(
+            QueueUrl=queue_url, ReceiptHandle=resource_model.receipt_handle
         )
