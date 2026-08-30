@@ -1,6 +1,7 @@
 """This module provides utilities for handling common exceptions when
 interacting with AWS services using boto3/botocore."""
 
+import time
 from functools import wraps
 
 from botocore.exceptions import (
@@ -9,6 +10,7 @@ from botocore.exceptions import (
     NoCredentialsError,
     PartialCredentialsError,
 )
+from fastapi import HTTPException
 
 
 class BotoExceptionHandlingMixin:
@@ -51,6 +53,13 @@ class BotoExceptionHandlingMixin:
                 f"An error occurred while executing the function: {str(e)}"
             ) from e
         except EndpointConnectionError as e:
+            # Retry algumas vezes antes de desistir, localstack demora pra subir as vezes
+            for _ in range(5):
+                time.sleep(2)
+                try:
+                    return func(*args, **kwargs)
+                except EndpointConnectionError:
+                    continue
             raise RuntimeError(
                 "[ERROR]: Endpoint connection error, if running with"
                 / f"localstack verify if localstack is running: {e}"
@@ -80,5 +89,29 @@ def boto_exceptions_handdler(method):
     @wraps(method)
     def wrapper(self, *args, **kwargs):
         return self.safe_execute(lambda: method(self, *args, **kwargs))
+
+    return wrapper
+
+
+def handle_route_errors(route):
+    """Decorator for FastAPI route handlers that centralizes error handling.
+
+    Any HTTPException raised intentionally by the route (e.g. for a 400
+    validation error) is left untouched. Any other exception is converted
+    into a 500 HTTPException, removing the need for a repeated try/except
+    block in every route handler.
+
+    :param route: The route handler function to wrap.
+    :return: The wrapped route handler.
+    """
+
+    @wraps(route)
+    def wrapper(*args, **kwargs):
+        try:
+            return route(*args, **kwargs)
+        except HTTPException:
+            raise
+        except Exception as e:
+            raise HTTPException(status_code=500, detail=str(e)) from e
 
     return wrapper

@@ -2,6 +2,6 @@
 This module contains constants used throughout the application.
 """
 
-import os
+from app.common.settings import settings
 
-LOCALSTACK_ENDPOINT = os.getenv("LOCALSTACK_ENDPOINT", "http://localhost:4566")
+LOCALSTACK_ENDPOINT = settings.localstack_endpoint

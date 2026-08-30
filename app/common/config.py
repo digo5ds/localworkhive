@@ -1,6 +1,7 @@
 "configurations for the application"
 
 from app.__version__ import get_version
+from app.common.settings import settings
 
 lifecyle_policy_template = lifecycle_configuration = {
     "Rules": [
@@ -24,8 +25,16 @@ FASTAPI_CONFIG = {
         {
             "name": "aws_s3",
             "description": "Operations related to AWS S3 buckets",
-        }
+        },
+        {
+            "name": "aws_dynamodb",
+            "description": "Operations related to AWS DynamoDB tables",
+        },
+        {
+            "name": "aws_sqs",
+            "description": "Operations related to AWS SQS queues",
+        },
     ],
 }
 
-API_PORT = 8000
+API_PORT = settings.api_port

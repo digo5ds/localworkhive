@@ -40,3 +40,48 @@ class S3FileStorageBaseModel(BasemodelMixin):
         default_factory=dict,
         description="Additional tags associated with the file.",
     )
+
+
+class DynamoDBTableBaseModel(BasemodelMixin):
+    """Base model for AWS DynamoDB table resources."""
+
+    table_name: str = Field(..., description="The name of the DynamoDB table.")
+    partition_key: str = Field(
+        ..., description="The name of the table's partition key attribute."
+    )
+    partition_key_type: str = Field(
+        default="S",
+        description="The DynamoDB attribute type for the partition key (S, N or B).",
+    )
+    tags: Dict[str, str] = Field(
+        default_factory=dict, description="Tags associated with the DynamoDB table."
+    )
+
+
+class DynamoDBItemBaseModel(BasemodelMixin):
+    """Base model for items stored in a DynamoDB table."""
+
+    table_name: str = Field(..., description="The name of the DynamoDB table.")
+    item: Dict = Field(..., description="The item attributes, keyed by attribute name.")
+
+
+class SQSQueueBaseModel(BasemodelMixin):
+    """Base model for AWS SQS queue resources."""
+
+    queue_name: str = Field(..., description="The name of the SQS queue.")
+    tags: Dict[str, str] = Field(
+        default_factory=dict, description="Tags associated with the SQS queue."
+    )
+
+
+class SQSMessageBaseModel(BasemodelMixin):
+    """Base model for messages sent to/received from an SQS queue."""
+
+    queue_name: str = Field(..., description="The name of the SQS queue.")
+    message_body: Optional[str] = Field(
+        default=None, description="The body of the message to send."
+    )
+    receipt_handle: Optional[str] = Field(
+        default=None,
+        description="The receipt handle of a received message, required to delete it.",
+    )

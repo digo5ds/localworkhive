@@ -9,7 +9,7 @@
 
 This project is intended to be used as a lab to test new and interesting technologies and libraries.
 
-The project was created to simplify and speed up the development of local MVPs. Currently, it provides an API for managing **Amazon S3**, supporting bucket and file operations.
+The project was created to simplify and speed up the development of local MVPs. Currently, it provides an API for managing **Amazon S3**, **DynamoDB**, and **SQS**, supporting bucket, file, table, and queue operations.
 
 
 ---
@@ -30,13 +30,15 @@ The project was created to simplify and speed up the development of local MVPs. 
 
 - **1.0.0** — Initial release with basic funcionalities
    -  S3 supports (files and buckets)
+   -  DynamoDB support (tables and items)
+   -  SQS support (queues and messages)
  
 integration.
 #### 📦 Bucket Management
 - Create buckets
 - Delete buckets
 - Retrieve bucket metadata
-- List all buckets
+- List all buckets (paginated), filter by tag
 
 #### 📁 File Management
 - Upload files to buckets
@@ -44,8 +46,20 @@ integration.
 - Retrieve files from buckets
 - List files within buckets
 
+#### 🗄️ DynamoDB
+- Create and delete tables
+- Retrieve table metadata
+- List all tables
+
+#### 💬 SQS
+- Create and delete queues
+- List all queues
+- Send, receive, and delete messages
+- Purge a queue
+
 #### 🧪 Development Details
 - Built with FastAPI and Pydantic to standarize models.
+- Configuration via `pydantic-settings`, loaded from environment variables/`.env`
 - Unit tests using `unittest` and mocks
 - Modular code structure with routes, schemas, and helpers
 - AWS services simulated via LocalStack
@@ -54,17 +68,7 @@ integration.
 
 ### 🚧 Planned Features
 
-Future development plans include expanding support beyond S3:
-
-  #### 🗄️ DynamoDB
-  - Create and delete tables
-  - Add, update, retrieve, and delete items
-  - Support for querying and scanning data
-
-  #### 💬 SQS
-  - Create and delete queues
-  - Send and receive messages
-  - Dead-letter queue support for retries
+Future development plans include expanding support beyond S3, DynamoDB and SQS:
 
   #### 🐘 PostgreSQL
   - Integration with Docker Compose or local PostgreSQL instance
