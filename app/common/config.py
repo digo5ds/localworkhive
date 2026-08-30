@@ -1,6 +1,7 @@
 "configurations for the application"
 
 from app.__version__ import get_version
+from app.common.settings import settings
 
 lifecyle_policy_template = lifecycle_configuration = {
     "Rules": [
@@ -32,4 +33,4 @@ FASTAPI_CONFIG = {
     ],
 }
 
-API_PORT = 8000
+API_PORT = settings.api_port
