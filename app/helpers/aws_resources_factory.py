@@ -120,7 +120,7 @@ class BucketS3(ResourcesInterface):
         ValueError: If the bucket does not exist.
         botocore.exceptions.ClientError: If the operation fails.
         """
-        if not resource_model.name in [
+        if resource_model.bucket_name not in [
             bucket["Name"] for bucket in self.list_resources()
         ]:
             raise ValueError(f"Bucket {resource_model.bucket_name} does not exist.")
