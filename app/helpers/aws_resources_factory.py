@@ -494,7 +494,20 @@ class SQSQueue(ResourcesInterface):
         botocore.exceptions.ClientError: If the operation fails.
         """
         urls = self.sqs.list_queues().get("QueueUrls", [])
-        return [{"QueueName": url.rsplit("/", maxsplit=1)[-1]} for url in urls]
+        queues = []
+        for url in urls:
+            attributes = self.sqs.get_queue_attributes(
+                QueueUrl=url, AttributeNames=["ApproximateNumberOfMessages"]
+            )["Attributes"]
+            queues.append(
+                {
+                    "QueueName": url.rsplit("/", maxsplit=1)[-1],
+                    "ApproximateNumberOfMessages": attributes[
+                        "ApproximateNumberOfMessages"
+                    ],
+                }
+            )
+        return queues
 
     @boto_exceptions_handdler
     def get_resource(self, resource_model: SQSQueueBaseModel):
