@@ -191,3 +191,30 @@ def delete_message(
         status_code=400,
         detail=f"Mandatory fields are missing: {validation_result}",
     )
+
+
+@router.get("/purge_queue")
+def purge_queue(queue_data: SQSQueueBaseModel, sqs_helper=Depends(__get_sqs_helper)):
+    """Purges all messages from an AWS SQS queue.
+    Warning: The field `queue_name` is mandatory for this operation.
+
+    Args:
+    queue_data (SQSQueueBaseModel): The queue to purge.
+
+    Returns:
+    dict: A dictionary containing a message indicating the status of the operation.
+
+    Raises:
+    HTTPException: If the operation fails.
+    """
+    try:
+        validation_result = required_fields_is_filled(["queue_name"], queue_data)
+        if validation_result is True:
+            sqs_helper.purge_queue(queue_data)
+            return {"message": "Queue purged successfully"}
+        raise HTTPException(
+            status_code=400,
+            detail=f"Mandatory fields are missing: {validation_result}",
+        )
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e)) from e

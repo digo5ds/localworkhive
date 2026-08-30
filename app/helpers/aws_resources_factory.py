@@ -581,3 +581,19 @@ class SQSQueue(ResourcesInterface):
         return self.sqs.delete_message(
             QueueUrl=queue_url, ReceiptHandle=resource_model.receipt_handle
         )
+
+    @boto_exceptions_handdler
+    def purge_queue(self, resource_model: SQSQueueBaseModel):
+        """Deletes all messages currently in the specified queue.
+
+        Parameters:
+        resource_model (SQSQueueBaseModel): The queue to purge.
+
+        Returns:
+        dict: The raw boto3 response for the purge_queue call.
+
+        Raises:
+        botocore.exceptions.ClientError: If the operation fails.
+        """
+        queue_url = self.__get_queue_url(resource_model.queue_name)
+        return self.sqs.purge_queue(QueueUrl=queue_url)
