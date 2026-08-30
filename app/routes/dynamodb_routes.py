@@ -8,15 +8,17 @@ from app.schemas.aws_resources_basemodels import DynamoDBTableBaseModel
 
 router = APIRouter(prefix="/aws/dynamodb")
 
+_dynamodb_helper = DynamoDBTable()
+
 
 def __get_dynamodb_helper() -> DynamoDBTable:
     """Helper function to return a DynamoDBTable instance.
 
     Returns:
-        DynamoDBTable: An instance of the DynamoDBTable class for managing
-        DynamoDB tables.
+        DynamoDBTable: A shared instance of the DynamoDBTable class for
+        managing DynamoDB tables.
     """
-    return DynamoDBTable()
+    return _dynamodb_helper
 
 
 @router.post("/create_table")

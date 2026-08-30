@@ -8,23 +8,28 @@ from app.schemas.aws_resources_basemodels import BucketBaseModel, S3FileStorageB
 
 router = APIRouter(prefix="/aws/s3")
 
+# Reaproveita o mesmo client boto3 entre requests em vez de recriar um a cada
+# chamada, evitando o overhead de abrir um client novo por request.
+_bucket_helper = BucketS3()
+_s3_storage_helper = StorageS3()
+
 
 def __get_bucket_helper() -> BucketS3:
     """Helper function to return a BucketS3 instance.
 
     Returns:
-        BucketS3: An instance of the BucketS3 class for managing S3 buckets.
+        BucketS3: A shared instance of the BucketS3 class for managing S3 buckets.
     """
-    return BucketS3()
+    return _bucket_helper
 
 
 def __get_s3_storage_helper() -> StorageS3:
     """Helper function to return a StorageS3 instance.
 
     Returns:
-        StorageS3: An instance of the StorageS3 class for managing S3 file storage.
+        StorageS3: A shared instance of the StorageS3 class for managing S3 file storage.
     """
-    return StorageS3()
+    return _s3_storage_helper
 
 
 @router.put("/upload_file")
