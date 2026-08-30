@@ -17,7 +17,7 @@ class TestAwsServicesRoutes(unittest.TestCase):
     - Interaction with helper classes (mocked)
     """
 
-    @patch("app.routes.aws_services_routes.empty_mandatory_fields")
+    @patch("app.routes.aws_services_routes.required_fields_is_filled")
     def test_upload_file_success(self, mock_validator):
         """Tests that the upload_file endpoint returns a success message and
         calls the 'new_resource' method of the given S3StorageHelper when all
@@ -26,14 +26,14 @@ class TestAwsServicesRoutes(unittest.TestCase):
         file_data = S3FileStorageBaseModel(
             bucket_name="bucket", file_key="key", file_content=b"content"
         )
-        mock_validator.return_value = False  # Nenhum campo faltando
+        mock_validator.return_value = True  # Nenhum campo faltando
         response = aws_services_routes.upload_file(
             file_data, s3_storage_helper=mock_helper
         )
         self.assertEqual(response, {"message": "File uploaded successfully"})
         mock_helper.new_resource.assert_called_once_with(file_data)
 
-    @patch("app.routes.aws_services_routes.empty_mandatory_fields")
+    @patch("app.routes.aws_services_routes.required_fields_is_filled")
     def test_delete_file_success(self, mock_validator):
         """Tests that the delete_file endpoint returns a success message and
         calls the 'delete_resource' method of the given S3StorageHelper when
@@ -50,7 +50,7 @@ class TestAwsServicesRoutes(unittest.TestCase):
         self.assertEqual(response["message"], "File removed successfully")
         mock_helper.delete_resource.assert_called_once_with(file_data)
 
-    @patch("app.routes.aws_services_routes.empty_mandatory_fields")
+    @patch("app.routes.aws_services_routes.required_fields_is_filled")
     def test_create_bucket_success(self, mock_validator):
         """Tests that the create_bucket endpoint returns a success message and
         calls the 'new_resource' method of the given S3BucketHelper when all
@@ -64,7 +64,7 @@ class TestAwsServicesRoutes(unittest.TestCase):
         self.assertEqual(response["message"], "Bucket created successfully")
         mock_helper.new_resource.assert_called_once_with(bucket_data)
 
-    @patch("app.routes.aws_services_routes.empty_mandatory_fields")
+    @patch("app.routes.aws_services_routes.required_fields_is_filled")
     def test_delete_bucket_success(self, mock_validator):
         """Tests that the delete_bucket endpoint returns a success message and
         calls the 'delete_resource' method of the given S3BucketHelper when all
