@@ -56,6 +56,10 @@ def upload_file(
         ["bucket_name", "file_key", "file_content"], file_data
     )
     if validation_result:
+        # Guarda uma copia do conteudo em memoria pra logar o tamanho do upload,
+        # nao ha limite de tamanho aplicado sobre o arquivo recebido
+        uploaded_bytes = bytes(file_data.file_content)
+        print(f"[upload_file] recebendo upload de {len(uploaded_bytes)} bytes")
         s3_storage_helper.new_resource(file_data)
         return {"message": "File uploaded successfully"}
 
