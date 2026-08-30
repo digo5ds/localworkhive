@@ -262,7 +262,7 @@ class StorageS3(ResourcesInterface):
         botocore.exceptions.ClientError: If the operation fails.
         """
         response = self.s3.get_object(
-            Bucket=resource_model.bucket_name, Key=S3FileStorageBaseModel.file_key
+            Bucket=resource_model.bucket_name, Key=resource_model.file_key
         )
         return response["Body"].read().decode("utf-8")
 
