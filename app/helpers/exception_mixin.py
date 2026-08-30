@@ -1,6 +1,7 @@
 """This module provides utilities for handling common exceptions when
 interacting with AWS services using boto3/botocore."""
 
+import time
 from functools import wraps
 
 from botocore.exceptions import (
@@ -51,6 +52,13 @@ class BotoExceptionHandlingMixin:
                 f"An error occurred while executing the function: {str(e)}"
             ) from e
         except EndpointConnectionError as e:
+            # Retry algumas vezes antes de desistir, localstack demora pra subir as vezes
+            for _ in range(5):
+                time.sleep(2)
+                try:
+                    return func(*args, **kwargs)
+                except EndpointConnectionError:
+                    continue
             raise RuntimeError(
                 "[ERROR]: Endpoint connection error, if running with"
                 / f"localstack verify if localstack is running: {e}"
