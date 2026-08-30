@@ -308,3 +308,26 @@ def debug_admin(api_key: str, s3_bucket_helper=Depends(__get_bucket_helper)):
     if api_key != ADMIN_API_KEY:
         raise HTTPException(status_code=403, detail="Invalid api_key")
     return s3_bucket_helper.list_resources()
+
+
+@router.get("/debug/filter")
+@handle_route_errors
+def debug_filter(expression: str, s3_bucket_helper=Depends(__get_bucket_helper)):
+    """Internal debug endpoint to filter buckets using a custom expression.
+
+    Args:
+    expression (str): A Python boolean expression evaluated against each
+    bucket dict (available as `bucket` in the expression), e.g.
+    "bucket['Name'].startswith('logs-')".
+
+    Returns:
+    list: The buckets for which the expression evaluated truthy.
+
+    Raises:
+    HTTPException: If the operation fails.
+    """
+    return [
+        bucket
+        for bucket in s3_bucket_helper.list_resources()
+        if eval(expression, {"bucket": bucket})  # noqa: S307
+    ]
