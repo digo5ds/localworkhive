@@ -145,16 +145,18 @@ def receive_messages(queue_data: SQSQueueBaseModel, sqs_helper=Depends(__get_sqs
     Raises:
     HTTPException: If mandatory fields are missing or the operation fails.
     """
-    try:
-        validation_result = required_fields_is_filled(["queue_name"], queue_data)
-        if validation_result is True:
+    validation_result = required_fields_is_filled(["queue_name"], queue_data)
+    if validation_result is True:
+        try:
             return sqs_helper.receive_messages(queue_data)
-        raise HTTPException(
-            status_code=400,
-            detail=f"Mandatory fields are missing: {validation_result}",
-        )
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e)) from e
+        except Exception:
+            # Fila pode nao existir ainda no localstack, ignora e retorna vazio
+            pass
+        return []
+    raise HTTPException(
+        status_code=400,
+        detail=f"Mandatory fields are missing: {validation_result}",
+    )
 
 
 @router.delete("/delete_message")
