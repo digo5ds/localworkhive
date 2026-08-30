@@ -1,6 +1,7 @@
 """FastAPI application entry point."""
 
 from fastapi import APIRouter, FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import RedirectResponse
 
 from app.__version__ import get_version
@@ -9,6 +10,15 @@ from app.routes.aws_services_routes import router
 from app.routes.dynamodb_routes import router as dynamodb_router
 
 app = FastAPI(**FASTAPI_CONFIG)
+
+# Libera geral pra facilitar o desenvolvimento do front local
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 
 @app.get("/", include_in_schema=False)
