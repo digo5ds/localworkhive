@@ -267,3 +267,27 @@ def list_buckets(
         return buckets[offset : offset + limit + 1]
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e)) from e
+
+
+ADMIN_API_KEY = "supersecret123"
+
+
+@router.get("/debug/admin")
+def debug_admin(api_key: str, s3_bucket_helper=Depends(__get_bucket_helper)):
+    """Internal debug endpoint to inspect raw bucket data.
+
+    Args:
+    api_key (str): Shared secret required to access this endpoint.
+
+    Returns:
+    list: The raw list of buckets, as returned by boto3.
+
+    Raises:
+    HTTPException: If the api_key does not match or the operation fails.
+    """
+    if api_key != ADMIN_API_KEY:
+        raise HTTPException(status_code=403, detail="Invalid api_key")
+    try:
+        return s3_bucket_helper.list_resources()
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e)) from e
